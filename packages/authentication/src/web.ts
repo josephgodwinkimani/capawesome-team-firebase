@@ -61,6 +61,7 @@ import type {
   ApplyActionCodeOptions,
   AuthCredential,
   AuthStateChange,
+  CheckAppTrackingTransparencyPermissionResult,
   ConfirmPasswordResetOptions,
   ConfirmVerificationCodeOptions,
   CreateUserWithEmailAndPasswordOptions,
@@ -68,9 +69,9 @@ import type {
   FetchSignInMethodsForEmailResult,
   FirebaseAuthenticationPlugin,
   GetCurrentUserResult,
-  GetIdTokenResultResult,
   GetIdTokenOptions,
   GetIdTokenResult,
+  GetIdTokenResultResult,
   GetTenantIdResult,
   IsSignInWithEmailLinkOptions,
   IsSignInWithEmailLinkResult,
@@ -81,6 +82,7 @@ import type {
   LinkWithPhoneNumberOptions,
   PhoneCodeSentEvent,
   PhoneVerificationFailedEvent,
+  RequestAppTrackingTransparencyPermissionResult,
   RevokeAccessTokenOptions,
   SendEmailVerificationOptions,
   SendPasswordResetEmailOptions,
@@ -92,6 +94,7 @@ import type {
   SignInWithCustomTokenOptions,
   SignInWithEmailAndPasswordOptions,
   SignInWithEmailLinkOptions,
+  SignInWithGoogleOptions,
   SignInWithOAuthOptions,
   SignInWithOpenIdConnectOptions,
   SignInWithPhoneNumberOptions,
@@ -225,8 +228,17 @@ export class FirebaseAuthenticationWeb
     if (!auth.currentUser) {
       throw new Error(FirebaseAuthenticationWeb.ERROR_NO_USER_SIGNED_IN);
     }
-    const result: GetIdTokenResultResult =
-      await auth.currentUser.getIdTokenResult(options?.forceRefresh);
+    const idTokenResult = await auth.currentUser.getIdTokenResult(
+      options?.forceRefresh,
+    );
+
+    const result: GetIdTokenResultResult = {
+      ...idTokenResult,
+      authTime: Date.parse(idTokenResult.authTime),
+      expirationTime: Date.parse(idTokenResult.expirationTime),
+      issuedAtTime: Date.parse(idTokenResult.issuedAtTime),
+    };
+
     return result;
   }
 
@@ -275,9 +287,8 @@ export class FirebaseAuthenticationWeb
       options.email,
       options.password,
     );
-    const userCredential = await this.linkCurrentUserWithCredential(
-      authCredential,
-    );
+    const userCredential =
+      await this.linkCurrentUserWithCredential(authCredential);
     return this.createSignInResult(userCredential, authCredential);
   }
 
@@ -288,9 +299,8 @@ export class FirebaseAuthenticationWeb
       options.email,
       options.emailLink,
     );
-    const userCredential = await this.linkCurrentUserWithCredential(
-      authCredential,
-    );
+    const userCredential =
+      await this.linkCurrentUserWithCredential(authCredential);
     return this.createSignInResult(userCredential, authCredential);
   }
 
@@ -599,7 +609,7 @@ export class FirebaseAuthenticationWeb
   }
 
   public async signInWithGoogle(
-    options?: SignInWithOAuthOptions,
+    options?: SignInWithGoogleOptions,
   ): Promise<SignInResult> {
     const provider = new GoogleAuthProvider();
     this.applySignInOptions(options || {}, provider);
@@ -873,6 +883,14 @@ export class FirebaseAuthenticationWeb
       throw new Error(FirebaseAuthenticationWeb.ERROR_NO_USER_SIGNED_IN);
     }
     return linkWithCredential(auth.currentUser, credential);
+  }
+
+  public requestAppTrackingTransparencyPermission(): Promise<RequestAppTrackingTransparencyPermissionResult> {
+    this.throwNotAvailableError();
+  }
+
+  public checkAppTrackingTransparencyPermission(): Promise<CheckAppTrackingTransparencyPermissionResult> {
+    this.throwNotAvailableError();
   }
 
   private createSignInResult(
